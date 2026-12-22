@@ -211,7 +211,7 @@ with c3:
 with c4:
     st.markdown(kpi_card("CM / Order", f"₹{cm_per_order:,.2f}", f"Total: ₹{cm_total/1e5:,.2f}L", cm_card_cls, cm_val_cls), unsafe_allow_html=True)
 with c5:
-    st.markdown(kpi_card("Repeat Rate", f"{repeat_rate:.1f}%", "≥2 orders / customer", "pos"), unsafe_allow_html=True)
+    st.markdown(kpi_card("Repeat Rate (selected orders)", f"{repeat_rate:.1f}%", "≥2 orders / customer", "pos"), unsafe_allow_html=True)
 with c6:
     st.markdown(kpi_card("On-Time %", f"{on_time_pct:.1f}%", "Delivered ≤ promised", "amber"), unsafe_allow_html=True)
 
@@ -302,10 +302,21 @@ with tab3:
         }),
         use_container_width=True, hide_index=True,
     )
+    st.markdown("#### Drill into a city (by store)")
+    city = st.selectbox("City", sel_cities) if sel_cities else None
+    if city:
+        drill = (
+            f[f["city_clean"] == city]
+            .groupby(["store_id", "hour_band"], as_index=False)
+            .agg(orders=("order_id", "count"),
+                 cm_per_order=("cm", "mean"),
+                 on_time_pct=("on_time", lambda s: 100.0 * s.mean()))
+        )
+        st.dataframe(drill, use_container_width=True, hide_index=True)
 
 with tab4:
     st.subheader("💬 Ask the Data — Zippto Night Owl Assistant")
-    st.caption("Ask questions in plain English about unit economics, cities, SLA, refunds, or the A/B test. Works on your active filters — no API key needed.")
+    st.caption("Answers use full post-launch dataset metrics unless labeled 'Active filter'. No API key needed.")
 
     def answer_question(q: str) -> str:
         ql = q.lower().strip()
